@@ -8,12 +8,12 @@
 //`define IMG_HEIGHT 64
 `define PIX_WIDTH 8
 
-`define NOC_X 2
-`define NOC_Y 2
-`define SEG_CNT_X 2
-`define SEG_CNT_Y 2
+`define NOC_X 4
+`define NOC_Y 4
+`define SEG_CNT_X 4
+`define SEG_CNT_Y 4
 //`define CHUNK_WIDTH 6
-`define CHUNK_WIDTH 13
+`define CHUNK_WIDTH 11
 
 `define DMA_DATA_WIDTH 32
 
