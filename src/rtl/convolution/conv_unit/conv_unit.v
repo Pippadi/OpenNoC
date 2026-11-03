@@ -19,16 +19,13 @@ module conv_unit
     input [KERN_WIDTH*KERN_HEIGHT*PIX_WIDTH-1:0] kern,
     input [LINE_WIDTH*PIX_WIDTH-1:0] line_in,
     input latch_line_in,
-    output reg [PIX_WIDTH-1:0] pix_out,
     output wire line_req,
-    output wire pix_out_valid
+    output wire pix_out_valid,
+    output wire [PIX_WIDTH-1:0] pix_out
 );
 
-wire shift_en;
-wire conv_en;
+reg conv_en, shift_en;
 wire [KERN_WIDTH*KERN_HEIGHT*PIX_WIDTH-1:0] frame_to_conv;
-wire conv_pix_out_valid;
-wire [PIX_WIDTH-1:0] conv_pix_out;
 wire top_linebuf_empty;
 wire [PIX_WIDTH-1:0] linebuf_pix_outs [0:KERN_HEIGHT-1];
 
@@ -37,27 +34,32 @@ assign line_req = top_linebuf_empty;
 reg [1:0] state;
 localparam IDLE = 0, CONV = 1, SHIFT = 2;
 
-assign pix_out_valid = (state == SHIFT); // Asserted for only one cycle
-
 always @ (posedge clk) begin
     if (~rst_n) begin
         state <= IDLE;
+        conv_en <= 0;
+        shift_en <= 0;
     end else begin
         case (state)
-            IDLE: state <= top_linebuf_empty ? IDLE : CONV;
+            IDLE: begin
+                state <= top_linebuf_empty ? IDLE : CONV;
+                conv_en <= ~top_linebuf_empty;
+                shift_en <= 0;
+            end
             CONV: begin
-                if (conv_pix_out_valid) begin
+                if (pix_out_valid) begin
                     state <= SHIFT;
-                    pix_out <= conv_pix_out;
+                    conv_en <= 0;
+                    shift_en <= 1;
                 end
             end
-            SHIFT: state <= IDLE;
+            SHIFT: begin
+                state <= IDLE;
+                shift_en <= 0;
+            end
         endcase
     end
 end
-
-assign shift_en = (state == SHIFT);
-assign conv_en = (state == CONV);
 
 linebuf_parallel_load #(
     .PIX_WIDTH(PIX_WIDTH),
@@ -103,8 +105,8 @@ conv_math #(
     .en(conv_en),
     .kern(kern),
     .img(frame_to_conv),
-    .pix_out(conv_pix_out),
-    .pix_out_valid(conv_pix_out_valid)
+    .pix_out(pix_out),
+    .pix_out_valid(pix_out_valid)
 );
 
 endmodule

@@ -114,7 +114,7 @@ end
 
 // Timeout
 initial begin
-    #25_000_000;  // 6ms timeout
+    #10_000_000;
     $display("[TB] Simulation timeout at %t", $time);
     $finish;
 end
@@ -207,15 +207,15 @@ initial begin
 
     // Load input image from file
     $display("[TB] Loading input image from peppers512.bmp...");
-    input_file = $fopen("../../../data/peppers512.bmp", "rb");
-    //input_file = $fopen("../../../data/gray_64x64.pgm", "rb");
+    input_file = $fopen("../../data/peppers512.bmp", "rb");
+    //input_file = $fopen("../../data/gray_64x64.pgm", "rb");
     if (input_file == 0) begin
-        $display("[TB] ERROR: Could not open input file ../../../data/peppers512.bmp");
+        $display("[TB] ERROR: Could not open input file ../../data/peppers512.bmp");
         $finish;
     end
 
-    output_file = $fopen("../../../data/outputPeppers.bmp", "wb");
-    //output_file = $fopen("../../../data/out_gray_64x64.pgm", "wb");
+    output_file = $fopen("../../data/outputPeppers.bmp", "wb");
+    //output_file = $fopen("../../data/out_gray_64x64.pgm", "wb");
     if (output_file == 0) begin
         $display("[TB] ERROR: Could not open output file");
         $finish;
