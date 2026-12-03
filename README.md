@@ -8,8 +8,10 @@ This project builds upon the work done [here](https://github.com/kuladeepsairedd
 
 At present, an image convolution processing element (PE) has been written as a proof-of-concept workload for the NoC.
 A scheduler/orchestrator has been implemented to segment an image, dispatch segments to PEs on the NoC for convolution, and reassemble the final image.
-Hardware implementation on a Zynq-7000 FPGA is in progress.
 Simulation output for 3x3 box blurred Peppers image shown above.
+The same configuration has been proven on a Zynq-7000 board.
+
+![Architecture](assets/arch.svg)
 
 ## Directory structure
 

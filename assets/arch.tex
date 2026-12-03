@@ -1,0 +1,114 @@
+\documentclass[tikz, border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\begin{document}
+
+\begin{tikzpicture}[
+        % Configurable grid spacing
+        x=2.8cm, y=2.8cm,
+        % Node styles
+        switch/.style={
+            rectangle,
+            draw=blue!70!black,
+            fill=blue!10,
+            thick,
+            minimum size=0.85cm,
+            rounded corners=2pt,
+            font=\sffamily\bfseries\small
+        },
+        pe/.style={
+            rectangle,
+            draw=teal!70!black,
+            fill=teal!15,
+            thick,
+            minimum size=0.7cm,
+            rounded corners=2pt,
+            font=\sffamily\footnotesize
+        },
+        % Link styles
+        unidir/.style={
+            -{Stealth[scale=1.1]},
+            thick,
+            draw=black!80
+        },
+        bidir/.style={
+            {Stealth[scale=0.9]}-{Stealth[scale=0.9]},
+            thick,
+            draw=teal!70!black
+        },
+        orch/.style={
+            rectangle,
+            draw=red!70!black,
+            fill=red!15,
+            thick,
+            minimum size=0.7cm,
+            rounded corners=2pt,
+            font=\sffamily\footnotesize
+        }
+    ]
+
+    % Grid dimension (N x N)
+    \def\N{3}
+    \pgfmathtruncatemacro{\Nmax}{\N-1}
+
+    % 1. Place Switches and Processing Elements (PEs)
+    \foreach \x in {0,...,\Nmax} {
+        \foreach \y in {0,...,\Nmax} {
+            % Place Switch at (x, y)
+            \node[switch] (S-\x-\y) at (\x, \y) {S(\x,\y)};
+
+            % Place PE at top-right of every switch EXCEPT (0,0)
+            \ifnum\x=0
+            \ifnum\y=0
+            % Skip PE for (0,0)
+            \node[orch, below left=0.6cm and 0.6cm of S-0-0] (Orch) {Orchestrator};
+            \draw[bidir] (S-0-0.south west) -- (Orch.north east);
+            \else
+            \node[pe, above right=0.35cm and 0.35cm of S-\x-\y] (PE-\x-\y) {PE};
+            \draw[bidir] (S-\x-\y.north east) -- (PE-\x-\y.south west);
+            \fi
+            \else
+            \node[pe, above right=0.35cm and 0.35cm of S-\x-\y] (PE-\x-\y) {PE};
+            \draw[bidir] (S-\x-\y.north east) -- (PE-\x-\y.south west);
+            \fi
+        }
+    }
+
+    % 2. Draw Internal Unidirectional Links (North and East)
+    \foreach \x in {0,...,\Nmax} {
+        \foreach \y in {0,...,\Nmax} {
+            % Eastward links
+            \ifnum\x<\Nmax
+            \pgfmathtruncatemacro{\nextx}{\x+1}
+            \draw[unidir] (S-\x-\y.east) -- (S-\nextx-\y.west);
+            \fi
+
+            % Northward links
+            \ifnum\y<\Nmax
+            \pgfmathtruncatemacro{\nexty}{\y+1}
+            \draw[unidir] (S-\x-\y.north) -- (S-\x-\nexty.south);
+            \fi
+        }
+    }
+
+    % 3. Draw Toroidal Wrap-Around Links (Dashed Red)
+    % Horizontal wrap-around: Rightmost column -> Leftmost column (loops underneath)
+    \foreach \y in {0,...,\Nmax} {
+        \draw[unidir] (S-\Nmax-\y.east) -- ++(0.35, 0)
+        |- ([yshift=-0.45cm]S-0-\y.south)
+        -| ([xshift=-0.35cm]S-0-\y.west)
+        -- (S-0-\y.west);
+    }
+
+    % Vertical wrap-around: Topmost row -> Bottommost row (loops around the left)
+    \foreach \x in {0,...,\Nmax} {
+        \draw[unidir] (S-\x-\Nmax.north) -- ++(0, 0.35)
+        -| ([xshift=-0.5cm]S-\x-0.west)
+        |- ([yshift=-0.35cm]S-\x-0.south)
+        -- (S-\x-0.south);
+    }
+
+\end{tikzpicture}
+
+\end{document}
