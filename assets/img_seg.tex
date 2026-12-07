@@ -1,0 +1,87 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Latex,
+    font=\sffamily\small,
+    core/.style={draw=blue!70!black, fill=blue!12, thick},
+    pad/.style={draw=orange!80!black, fill=orange!25, thick},
+    gridline/.style={draw=gray!50, thin}
+]
+
+% --- LEFT: Full 512x512 Image divided into 4x4 (16 segments) ---
+\def\imgW{6.0} % represents 512 px
+\def\segW{1.5} % represents 128 px (6.0 / 4)
+
+\node[above=4pt, font=\sffamily\bfseries] at (\imgW/2, \imgW) {Full Grayscale Image ($512 \times 512$ px)};
+\node[below=14pt, align=center, font=\sffamily\footnotesize] at (\imgW/2, 0)
+  {4 segments in $x \times 4$ segments in $y = 16$ segments\\Each segment $= 128 \times 128$ px};
+
+% Draw 16 core tiles
+\foreach \ix in {0,1,2,3} {
+  \foreach \iy in {0,1,2,3} {
+    \draw[core] (\ix*\segW, \iy*\segW) rectangle ++(\segW, \segW);
+  }
+}
+
+% Highlight one example segment (row 2 from top -> iy=1, col 1 -> ix=1)
+\draw[very thick, red!80!black] (1*\segW, 1*\segW) rectangle ++(\segW, \segW);
+\node[red!80!black, font=\sffamily\scriptsize\bfseries] at (1.5*\segW, 1.5*\segW) {Seg (1,1)};
+
+% Dimension arrows on left image
+\draw[<->] (0, -0.35) -- (\imgW, -0.35) node[midway, fill=white, inner sep=1pt] {$512\text{ px}$};
+\draw[<->] (-0.35, 0) -- (-0.35, \imgW) node[midway, sloped, fill=white, inner sep=1pt] {$512\text{ px}$};
+
+% --- CONNECTOR ARROW ---
+\draw[->, very thick, red!80!black] (2.25*\segW, 1.5*\segW) -- (7.6, 3.0)
+  node[midway, above, sloped, font=\sffamily\scriptsize\bfseries] {Zoom + $2\text{ px}$ pad};
+
+% --- RIGHT: Single Padded Segment (132x132 actual) ---
+\begin{scope}[shift={(7.8, 1.1)}]
+  \def\padT{0.28}  % visual width for 2 px padding
+  \def\coreT{3.8}  % visual width for 128 px core tile
+  \def\totT{\coreT + 2*\padT} % represents 132 px
+
+  % Outer padded box (132 x 132)
+  \draw[pad] (0, 0) rectangle (\totT, \totT);
+
+  % Inner core box (128 x 128)
+  \draw[core] (\padT, \padT) rectangle ++(\coreT, \coreT);
+
+  % Highlight one "segment line" (132 px wide)
+  \fill[teal!30, opacity=0.75] (0, 2.2) rectangle (\totT, 2.45);
+  \draw[teal!70!black, thick] (0, 2.2) rectangle (\totT, 2.45);
+
+  % Labels inside diagram
+  \node[blue!80!black, align=center, font=\sffamily\bfseries] at (\padT + \coreT/2, \padT + \coreT/2)
+    {Segment\\$128 \times 128\text{ px}$};
+
+    %\node[orange!85!black, font=\sffamily\scriptsize\bfseries, above] at (\totT/2, \totT - \padT + 0.02)
+    %{$2\text{ px}$ halo};
+  %\node[orange!85!black, font=\sffamily\scriptsize\bfseries, below] at (\totT/2, \padT - 0.02)
+    %{$2\text{ px}$ halo};
+    \node[orange!85!black, font=\sffamily\scriptsize\bfseries, rotate=90] at (\padT/2, \totT/2)
+    {$2\text{ px}$};
+  \node[orange!85!black, font=\sffamily\scriptsize\bfseries, rotate=-90] at (\totT - \padT/2, \totT/2)
+    {$2\text{ px}$};
+
+  % Callout for a "segment line"
+  \draw[<-, very thick, teal!70!black] (\totT + 0.05, 2.325) -- (\totT + 0.65, 2.325)
+    node[right, align=left, font=\sffamily\scriptsize\bfseries, text=teal!80!black]
+    {1 "segment line"\\$= 132\text{ px}$ wide };
+
+  % Total dimensions (132 x 132)
+  \draw[<->] (0, -0.35) -- (\totT, -0.35)
+    node[midway, fill=white, inner sep=1pt, font=\sffamily\small\bfseries] {$132\text{ px}$ ($2 + 128 + 2$)};
+  \draw[<->] (-0.35, 0) -- (-0.35, \totT)
+    node[midway, sloped, fill=white, inner sep=1pt, font=\sffamily\small\bfseries] {$132\text{ px}$};
+
+  \node[above=14pt, font=\sffamily\bfseries] at (\totT/2, \totT)
+    {Actual Segment with Padding ($132 \times 132$ px)};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

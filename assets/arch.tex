@@ -1,6 +1,6 @@
-\documentclass[tikz, border=10pt]{standalone}
+\documentclass[tikz, border=10pt, convert=pdf2svg]{standalone}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, calc}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds}
 
 \begin{document}
 
@@ -45,70 +45,134 @@
             minimum size=0.7cm,
             rounded corners=2pt,
             font=\sffamily\footnotesize
+        },
+        disp/.style={
+            rectangle,
+            draw=yellow!70!black,
+            fill=yellow!15,
+            thick,
+            minimum size=0.7cm,
+            rounded corners=2pt,
+            font=\sffamily\footnotesize
+        },
+        zynqps/.style={
+            rectangle,
+            draw=gray!70!black,
+            fill=gray!15,
+            thick,
+            minimum size=0.7cm,
+            rounded corners=2pt,
+            font=\sffamily\footnotesize
+        },
+        statetab/.style={
+            rectangle,
+            fill=blue!15,
+            thin,
+            minimum size=0.3cm,
+            rounded corners=1pt,
+            font=\sffamily\small
+        },
+        splitunidir/.style={
+            -{Stealth[scale=1.1]},
+            thick,
+            draw=teal!70!black
+        },
+        splitunidir/.style={
+            -{Stealth[scale=1.1]},
+            thick,
+            draw=teal!70!black
+        },
+        internalbidir/.style={
+            {Stealth[scale=0.6]}-{Stealth[scale=0.6]},
+            thin,
+            draw=black!80
         }
-    ]
+        ]
 
-    % Grid dimension (N x N)
-    \def\N{3}
-    \pgfmathtruncatemacro{\Nmax}{\N-1}
+        % Grid dimension (N x N)
+        \def\N{3}
+        \pgfmathtruncatemacro{\Nmax}{\N-1}
 
-    % 1. Place Switches and Processing Elements (PEs)
-    \foreach \x in {0,...,\Nmax} {
+        % 1. Place Switches and Processing Elements (PEs)
+        \foreach \x in {0,...,\Nmax} {
+            \foreach \y in {0,...,\Nmax} {
+                % Place Switch at (x, y)
+                \node[switch] (S-\x-\y) at (\x, \y) {S(\x,\y)};
+
+                % Place PE at top-right of every switch EXCEPT (0,0)
+                \ifnum\x=0
+                \ifnum\y=0
+                % Don't draw PE at (0,0)
+                \else
+                \node[pe, above right=0.35cm and 0.35cm of S-\x-\y] (PE-\x-\y) {PE};
+                \draw[bidir] (S-\x-\y.north east) -- (PE-\x-\y.south west);
+                \fi
+                \else
+                \node[pe, above right=0.35cm and 0.35cm of S-\x-\y] (PE-\x-\y) {PE};
+                \draw[bidir] (S-\x-\y.north east) -- (PE-\x-\y.south west);
+                \fi
+            }
+        }
+
+        % Orchestrator
+        \node[disp, above left=0.2cm and 1.3cm of S-0-0] (Reas) {Reassembler};
+        \node[statetab, above=0.4cm of Reas] (StateTab) {State Table};
+        \node[disp, above=0.4cm of StateTab] (Disp) {Dispatcher};
+        \node[disp, left=0.5cm of $(Disp.west)!0.5!(Reas.west)$] (DMAIface) {DMA Interface};
+        \begin{pgfonlayer}{background}
+            \node[
+                orch,
+                fit=(Disp)(Reas)(DMAIface),
+                inner sep=12pt,
+                label={[font=\sffamily\small\bfseries, anchor=north, inner sep=2.5pt]north:Orchestrator}
+            ] (Orch) {};
+        \end{pgfonlayer}
+        \draw[splitunidir] (Disp.east) -- (Orch.east);
+        \draw[splitunidir] (Orch.east) -- (Reas.east);
+        \draw[unidir] (Disp.west) -- (DMAIface.north east);
+        \draw[unidir] (Reas.west) -- (DMAIface.south east);
+        \draw[internalbidir] (Disp.south) -- (StateTab.north);
+        \draw[internalbidir] (Reas.north) -- (StateTab.south);
+        \draw[bidir] (S-0-0.north west) -- (Orch.east);
+
+        % Zynq PS
+        \node[zynqps, above=3cm of DMAIface] (ZynqPS) {Zynq PS};
+        \draw[bidir] (DMAIface.north) -- (ZynqPS.south);
+
+        % 2. Draw Internal Unidirectional Links (North and East)
+        \foreach \x in {0,...,\Nmax} {
+            \foreach \y in {0,...,\Nmax} {
+                % Eastward links
+                \ifnum\x<\Nmax
+                \pgfmathtruncatemacro{\nextx}{\x+1}
+                \draw[unidir] (S-\x-\y.east) -- (S-\nextx-\y.west);
+                \fi
+
+                % Northward links
+                \ifnum\y<\Nmax
+                \pgfmathtruncatemacro{\nexty}{\y+1}
+                \draw[unidir] (S-\x-\y.north) -- (S-\x-\nexty.south);
+                \fi
+            }
+        }
+
+        % 3. Draw Toroidal Wrap-Around Links (Dashed Red)
+        % Horizontal wrap-around: Rightmost column -> Leftmost column (loops underneath)
         \foreach \y in {0,...,\Nmax} {
-            % Place Switch at (x, y)
-            \node[switch] (S-\x-\y) at (\x, \y) {S(\x,\y)};
-
-            % Place PE at top-right of every switch EXCEPT (0,0)
-            \ifnum\x=0
-            \ifnum\y=0
-            % Skip PE for (0,0)
-            \node[orch, below left=0.6cm and 0.6cm of S-0-0] (Orch) {Orchestrator};
-            \draw[bidir] (S-0-0.south west) -- (Orch.north east);
-            \else
-            \node[pe, above right=0.35cm and 0.35cm of S-\x-\y] (PE-\x-\y) {PE};
-            \draw[bidir] (S-\x-\y.north east) -- (PE-\x-\y.south west);
-            \fi
-            \else
-            \node[pe, above right=0.35cm and 0.35cm of S-\x-\y] (PE-\x-\y) {PE};
-            \draw[bidir] (S-\x-\y.north east) -- (PE-\x-\y.south west);
-            \fi
+            \draw[unidir] (S-\Nmax-\y.east) -- ++(0.2, 0)
+            |- ([yshift=-0.45cm]S-0-\y.south)
+            -| ([xshift=-0.35cm]S-0-\y.west)
+            -- (S-0-\y.west);
         }
-    }
 
-    % 2. Draw Internal Unidirectional Links (North and East)
-    \foreach \x in {0,...,\Nmax} {
-        \foreach \y in {0,...,\Nmax} {
-            % Eastward links
-            \ifnum\x<\Nmax
-            \pgfmathtruncatemacro{\nextx}{\x+1}
-            \draw[unidir] (S-\x-\y.east) -- (S-\nextx-\y.west);
-            \fi
-
-            % Northward links
-            \ifnum\y<\Nmax
-            \pgfmathtruncatemacro{\nexty}{\y+1}
-            \draw[unidir] (S-\x-\y.north) -- (S-\x-\nexty.south);
-            \fi
+        % Vertical wrap-around: Topmost row -> Bottommost row (loops around the left)
+        \foreach \x in {0,...,\Nmax} {
+            \draw[unidir] (S-\x-\Nmax.north) -- ++(0, 0.2)
+            -| ([xshift=-0.5cm]S-\x-0.west)
+            |- ([yshift=-0.35cm]S-\x-0.south)
+            -- (S-\x-0.south);
         }
-    }
 
-    % 3. Draw Toroidal Wrap-Around Links (Dashed Red)
-    % Horizontal wrap-around: Rightmost column -> Leftmost column (loops underneath)
-    \foreach \y in {0,...,\Nmax} {
-        \draw[unidir] (S-\Nmax-\y.east) -- ++(0.35, 0)
-        |- ([yshift=-0.45cm]S-0-\y.south)
-        -| ([xshift=-0.35cm]S-0-\y.west)
-        -- (S-0-\y.west);
-    }
-
-    % Vertical wrap-around: Topmost row -> Bottommost row (loops around the left)
-    \foreach \x in {0,...,\Nmax} {
-        \draw[unidir] (S-\x-\Nmax.north) -- ++(0, 0.35)
-        -| ([xshift=-0.5cm]S-\x-0.west)
-        |- ([yshift=-0.35cm]S-\x-0.south)
-        -- (S-\x-0.south);
-    }
-
-\end{tikzpicture}
+    \end{tikzpicture}
 
 \end{document}
