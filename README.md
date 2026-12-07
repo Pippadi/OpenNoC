@@ -4,8 +4,9 @@ OpenNoC is an open-source network-on-chip implementation following a deflection-
 
 This project builds upon the work done [here](https://github.com/kuladeepsaireddy/OpenNoc).
 
-![Convolution-blurred Peppers](data/outputPeppers.bmp) At
-present, an image convolution processing element (PE) has been written as a proof-of-concept workload for the NoC.
+![Convolution-blurred Peppers](data/outputPeppers.bmp)
+
+At present, an image convolution processing element (PE) has been written as a proof-of-concept workload for the NoC.
 Simulation output for 3x3 box blurred Peppers image shown above.
 The proof-of-concept has been tested successfully on harware.
 
@@ -17,13 +18,16 @@ Images are broken into the configured number of segments (also fixed).
 A segment count of 4 in the x-direction, and 4 in the y-direction, would result in 16 segments, for example.
 For a 512×512 image, such a 16-segment setup would mean each segment is 128 pixels wide and 128 pixels tall.
 
-![Image segmenting](assets/img_seg.svg) For
-a 3x3 kernel, 2-pixel-wide padding is needed around the segment (2 pixels instead of 1 because of the line buffer based convolution implementation).
+![Image segmenting](assets/img_seg.svg)
+
+For a 3x3 kernel, 2-pixel-wide padding is needed around the segment (2 pixels instead of 1 because of the line buffer based convolution implementation).
 This makes the actual segment dimensions 132×132 pixels.
 Throughout the source code, a "line" or "segment line" usually refers to this 132-pixel-wide line of pixels, not the 512-pixel-wide line.
+Padding for border edges is 0s, and from neighboring segments for edges interior to the image.
 
-![Architecture](assets/arch.svg) The
-current proof-of-concept performs processing on exactly one image.
+![Architecture](assets/arch.svg)
+
+The current proof-of-concept performs processing on exactly one image.
 In the future, this can be expanded to run in real-time.
 The target hardware is a Zynq-7000 SoC (7020 on ZedBoard).
 
